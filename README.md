@@ -1,93 +1,41 @@
 # SBG Event Toolkit
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Vanilla Web](https://img.shields.io/badge/Stack-HTML5%20%2F%20CSS3%20%2F%20JS-black)](https://developer.mozilla.org/)
+Herramientas del AWS Student Builder Group de la Universidad Tecnológica de Pereira para preparar y presentar contenido durante eventos tecnológicos. **Poner datos y ya, que se muestre.**
 
-A collection of lightweight, browser-based stage tools for live tech events, meetups, and conferences hosted by the AWS Student Builder Group (UTP).
+## Estado actual
 
-Each tool in this repository is designed to run directly in the browser during live sessions, with zero build steps, no external dependencies, and reliable local state persistence.
+La aplicación ofrece un catálogo y una ficha informativa para Stage Countdown. El reloj operativo será el siguiente desarrollo. Swag Roulette y Stage Display figuran como herramientas planificadas.
 
----
+## Desarrollo
 
-## Design Principles
-
-- **Zero dependencies:** Pure HTML5, modern CSS, and Vanilla JavaScript. No bundlers, package managers, or runtime setup required.
-- **Stage-ready dark mode:** High-contrast visuals tailored for projectors and large auditorium screens, using modern sans-serif typography with tabular numerals (`tabular-nums`) to prevent layout shifts.
-- **Offline first:** Runs entirely in the client with `localStorage` persistence and native browser APIs, making it resilient to unreliable venue networks.
-- **Modular layout:** Every tool lives in its own directory as an independent, self-contained application.
-
----
-
-## Toolkit Modules
-
-| Module | Directory | Status | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Mission Control (Hub)** | [`index.html`](./index.html) | Production | Operator launchpad with live stage diagnostics (viewport, network, storage) and decoupled tool launcher. |
-| **Stage Countdown** | [`countdown/`](./countdown/) | Production | Fullscreen pre-session countdown timer with canvas particles, background audio, marquee ticker, and sponsor logos. |
-| **Swag Roulette** | `roulette/` | Queued | Interactive canvas wheel for live attendee giveaways and swag distribution. |
-| **Stage Studio** | `studio/` | Planned | Live banner, badge, and overlay generator for workshops and streams. |
-
----
-
-## Getting Started
-
-Clone the repository and open the Mission Control Launchpad directly in your browser:
+Requiere Node.js 24.23.0 LTS y npm 11.21.3 como versiones de referencia. Si usas nvm, ejecuta `nvm use` desde la raíz. La aplicación usa React, TypeScript, Vite, Tailwind CSS y React Router.
 
 ```bash
-git clone https://github.com/aws-sbg-utp/sbg-event-toolkit.git
-cd sbg-event-toolkit
+npm ci
+npm run dev
 ```
 
-To launch Mission Control:
+Abre la URL que indica Vite. La aplicación se sirve por HTTP.
 
-```bash
-# Linux
-xdg-open index.html
+| Comando                | Uso                                                      |
+| ---------------------- | -------------------------------------------------------- |
+| `npm run lint`         | Corrección, React, hooks y accesibilidad JSX con Oxlint. |
+| `npm run format:check` | Comprobar formato de código y documentación con Oxfmt.   |
+| `npm run format`       | Aplicar el formato en los archivos incluidos.            |
+| `npm run typecheck`    | Comprobar tipos sin emitir JavaScript.                   |
+| `npm run build`        | Generar el sitio estático en `dist/`.                    |
+| `npm run preview`      | Revisar el último build por HTTP local.                  |
 
-# macOS
-open index.html
+Puedes servir `dist/` mediante cualquier servidor estático, también desde un subdirectorio. Para arrancar sin Internet, conserva una copia del build y sírvela localmente. Un primer acceso a un alojamiento remoto requiere conectividad.
 
-# Windows
-start index.html
-```
+## Guías del proyecto
 
-You can also launch any tool directly (e.g., `countdown/index.html`) or serve the repository with any static HTTP server:
+- [Arquitectura](docs/architecture.md) para rutas, datos locales y vistas de operador y audiencia.
+- [Sistema visual](docs/design-system.md) para identidad, accesibilidad y recursos.
+- [Incorporación de herramientas](docs/module-blueprint.md) para añadir un módulo.
+- [Roadmap](docs/roadmap.md) para el orden y alcance de los desarrollos.
+- [Reglas de trabajo](AGENTS.md) para contribuciones asistidas.
 
-```bash
-python3 -m http.server 8000
-```
+## Licencias
 
----
-
-## Module: Stage Countdown (`countdown/`)
-
-A stage display timer intended to be shown on main auditorium displays before keynotes and during session breaks.
-
-### Key Features
-- **Canvas Particle Engine:** Ambient floating particles with victory burst explosion when countdown reaches zero.
-- **Drift-free timing engine:** Calculated against real timestamps (`Date.now()`) to ensure second-level accuracy across pauses, resumes, and on-the-fly minute adjustments.
-- **Ambient audio support:** Load local audio files with automated fade-in on start and fade-out on pause or expiration.
-- **Sponsor branding:** Place and persist sponsor logos across all four screen corners via `localStorage`.
-- **Dynamic ticker:** Bottom marquee bar for event notices, announcements, and agenda updates.
-- **Operator hotkeys:**
-  - `Space` — Start / Pause countdown
-  - `Esc` — Open / Close settings panel
-  - `Fullscreen button` — Native fullscreen toggle
-
----
-
-## Architecture & Agent Context
-
-This repository is designed to be **AI-Ready / Agent-First**. Detailed technical specifications and guidelines are available in:
-
-- [**AGENTS.md**](./AGENTS.md) — Master context entry point, golden rules, and constraints for AI coding agents.
-- [**Architecture & Monorepo**](./docs/architecture.md) — Isolation rules, memory management, drift-free timers, and storage policies.
-- [**Design System**](./docs/design-system.md) — Stage Dark Mode, canonical CSS tokens, the Anti-Neon rule, and UI components.
-- [**Module Blueprint**](./docs/module-blueprint.md) — Structural template (HTML/CSS/JS) to build new tools in minutes.
-- [**Roadmap**](./docs/roadmap.md) — Evolution, upcoming tools (Launchpad, Roulette), and commit conventions.
-
----
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+El código propio se publica bajo [MIT](LICENSE). IBM Plex se distribuye con SIL OFL 1.1. Los avisos se conservan junto a [Plex Sans](public/assets/fonts/ibm-plex-sans/OFL.txt) y [Plex Mono](public/assets/fonts/ibm-plex-mono/OFL.txt). Para procedencia y uso de marcas y gráficos, consulta el [sistema visual](docs/design-system.md#recursos-y-licencias).

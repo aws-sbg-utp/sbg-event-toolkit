@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/assets/fonts/ibm-plex-sans/ibm-plex-sans-variable-latin1-r1-0-0.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/assets/fonts/ibm-plex-mono/ibm-plex-mono-regular-latin1-r2-5-0.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/assets/fonts/ibm-plex-mono/ibm-plex-mono-medium-latin1-r2-5-0.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-canvas: #161d26;
+  --color-panel: #202734;
+  --color-foreground: #fff;
+  --color-muted: #c5c7cd;
+  --color-brand: #ad5cff;
+  --color-brand-readable: color-mix(in srgb, var(--color-brand) 53%, white);
+  --color-brand-hover: color-mix(in srgb, var(--color-brand) 76%, white);
+  --color-line: color-mix(in srgb, #656871 58%, transparent);
+  --color-control-line: #8a8c93;
+  --color-stage: #000;
+  --radius-button: 0.5rem;
+  --radius-panel: 0.875rem;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-foreground antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 4px;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  ::selection {
+    @apply bg-brand text-canvas;
+  }
+}
+
+@layer components {
+  .page-width {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-10;
+  }
+
+  .home-heading {
+    padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(2rem, 4vw, 3rem);
+  }
+
+  .skip-link {
+    @apply absolute z-10 -translate-y-[200%] rounded-button bg-brand px-4 py-3 font-semibold text-canvas focus:translate-y-0;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+  }
+
+  .action-link {
+    @apply inline-flex min-h-11 max-w-full items-center gap-3 rounded-button bg-brand px-4 py-2 font-semibold text-canvas hover:bg-brand-hover;
+  }
+
+  .text-link {
+    @apply inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted underline decoration-line underline-offset-4 hover:text-foreground hover:decoration-current;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+}

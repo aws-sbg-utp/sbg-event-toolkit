@@ -1,203 +1,42 @@
-# Arquitectura del Monorepo y Runtime
+# Arquitectura de la aplicación
 
-Este documento establece la arquitectura técnica, las políticas de aislamiento y los estándares de ingeniería de software para todas las aplicaciones dentro de **`sbg-event-toolkit`**.
+SBG Event Toolkit es una aplicación estática de una sola página. React compone las vistas, TypeScript comprueba los tipos, Tailwind aplica el sistema visual y Vite genera el build. La ejecución se realiza en el navegador. La primera etapa carece de servicios remotos, autenticación, telemetría y sincronización entre dispositivos.
 
----
+## Organización y rutas
 
-## 1. Topología del Monorepo (Hub + Satélites Aislados)
+- `src/main.tsx` inicia React y React Router.
+- `src/app/` contiene el layout, el catálogo y el mapa de rutas. El catálogo describe disponibilidad y enlaza a fichas o herramientas reales.
+- `src/tools/<herramienta>/` agrupa las vistas y la lógica de esa herramienta cuando se incorpora.
+- `src/components/` y `src/styles/` contienen piezas compartidas que ya tienen consumidores.
+- `public/assets/` conserva los recursos institucionales. Vite los copia al build. Los componentes resuelven sus URLs bajo la base de la aplicación.
 
-El repositorio se organiza bajo el principio de **desacoplamiento total y autosuficiencia por módulo**:
+Las rutas usan el fragmento mediante `HashRouter` y Vite compila con una base relativa. El servidor recibe la ruta al documento estático con independencia de la ruta interna. El catálogo vive en `/#/` y la ficha informativa en `/#/tools/countdown`. Una URL interna desconocida ofrece un regreso a la página principal.
 
-```text
-sbg-event-toolkit/
-├── index.html                 # [En cola] Hub / Launchpad ("Mission Control")
-├── AGENTS.md                  # Reglas maestras de contexto para IA
-├── docs/                      # Especificaciones técnicas y de diseño
-├── countdown/                 # Satélite: Temporizador de Escenario (Gold Standard)
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
-├── roulette/                  # Satélite: Ruleta de Sorteos (Futuro módulo)
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
-└── ...
-```
+## Trabajo local y sin conexión
 
-### Reglas de Aislamiento Innegociables
-1. **Autonomía:** Cada subcarpeta es una aplicación web completa y autosuficiente. Si se elimina o renombra la carpeta `countdown/`, ninguna otra herramienta debe verse afectada.
-2. **Cero Dependencias Cruzadas:** Está estrictamente prohibido que un módulo importe archivos CSS (`@import "../other-tool/..."`) o JavaScript (`<script src="../other-tool/...">`) de otra herramienta. Si se requiere código común, se replica o se adapta siguiendo el [Module Blueprint](./module-blueprint.md).
-3. **Navegación Limpia (No-iFrames):** El Hub central en la raíz (`/index.html`) lanzará las herramientas abriéndolas en pestañas directas (`<a href="./countdown/" target="_blank">` o `window.open`). **Nunca deben incrustarse en `<iframe controls>`**, ya que los navegadores restringen las APIs de pantalla completa (`requestFullscreen`), autoplay de audio contextual y atajos de teclado globales dentro de frames subordinados.
+- **Aplicación local.** Se puede servir `dist/` desde el equipo del operador sin conexión a servicios externos.
+- **Aplicación ya abierta.** Los recursos ya cargados y los datos que el navegador tenga accesibles pueden usarse al perder Internet. Un módulo diferido todavía requiere que sus archivos estén disponibles.
+- **Inicio sin conexión.** La copia de `dist/` y un servidor local permiten arrancar aunque el equipo no tenga Internet. La URL de un sitio remoto en frío depende de la red. El build no instala un service worker.
+- **Recuperación de datos.** Depende del origen, del perfil del navegador y de sus políticas de almacenamiento. En particular, cambiar el puerto de un servidor local cambia el origen.
 
----
+## Propiedad de los datos
 
-## 2. Principio Offline-First y Entorno de Ejecución
+El catálogo y la ficha se sirven sin almacenar datos. Las convenciones para la primera herramienta son:
 
-- **Cero Infraestructura:** No existe backend, base de datos remota ni servidor de renderizado.
-- **Protocolo agnóstico:** Todo módulo debe funcionar de forma idéntica ejecutándose:
-  - Directamente desde el sistema de archivos local (`file:///.../countdown/index.html`).
-  - Desde un servidor web estático básico (`python3 -m http.server 8000` o `npx serve`).
-  - Desplegado en la nube estática (GitHub Pages en `https://aws-sbg-utp.github.io/sbg-event-toolkit/`).
-- **Resiliencia de Red en Escenario:** Los eventos en vivo suelen tener redes Wi-Fi inestables o congestionadas. Ninguna funcionalidad medular (temporizador, ruleta, sorteo, sonidos precargados) puede fallar ante la pérdida repentina de conexión a Internet.
+| Medio                 | Responsabilidad                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Memoria de la pestaña | Estado inmediato y modo temporal si falla la persistencia.                                                                                                                |
+| `localStorage`        | JSON pequeño. Claves como `sbg-event-toolkit:app:preferences` o `sbg-event-toolkit:countdown:preferences`, con `version` y datos validados al leer.                       |
+| IndexedDB             | Base reservada `sbg-event-toolkit` para presets personalizados y medios que deban conservarse. Usar la API nativa y abrir los stores que la primera herramienta necesite. |
 
----
+Validar tipos, rangos y versión al cargar. Ante datos inválidos, usar valores predeterminados. Ante denegación, cuota agotada o transacción fallida, continuar en memoria e informar que el cambio no se guardó. Mantener los presets incorporados como datos versionados del módulo y validar cualquier JSON importado antes de aplicar sus valores.
 
-## 3. Estrategia de Persistencia en `localStorage`
+El futuro restablecimiento puede enumerar claves propias y limpiar los stores o la base del toolkit según el alcance autorizado. Debe preservar claves ajenas, cookies, assets y presets incluidos. No usar `localStorage.clear()` ni reclamar las claves planas del prototipo. La confirmación y la coordinación con otras ventanas se definirán en la fase de restablecimiento.
 
-### A. Convención de Nombres (Namespacing)
-Dado que todas las herramientas servidas bajo GitHub Pages comparten el mismo origen (`origin`), las claves de almacenamiento deben estar aisladas por espacio de nombres para evitar colisiones:
+## Operación y presentación
 
-$$\text{Clave} = \texttt{sbg\_<modulo>\_<nombreParametro>}$$
+`/#/tools/<herramienta>` será la vista de operador con configuración y vista previa. `/#/present/<herramienta>/:sessionId` se reserva para una ventana de audiencia sin el layout del operador. La pantalla completa será una acción del usuario. El contenido debe caber en 16:9 y adaptarse a ventanas de otras proporciones.
 
-**Ejemplos:**
-- `sbg_roulette_candidates`
-- `sbg_roulette_sound_enabled`
-- `sbg_roulette_spin_duration`
-- *(Excepción histórica: `countdown/` utiliza claves como `initialMinutes`, `tickerText` y `audioVolume` por retrocompatibilidad con versiones previas).*
+Para Countdown se evaluará `BroadcastChannel` entre ventanas compatibles del mismo origen y partición. El operador posee la sesión. Una nueva proyección solicita una instantánea. Las actualizaciones llevan una revisión y se delimitan por la herramienta y el identificador de sesión con el nombre `sbg-event-toolkit:<herramienta>:<sessionId>`. Cada ventana cierra su canal al desmontar. La proyección usa un estado de espera si aún no tiene una instantánea válida, y conserva la última válida si pierde contacto. La política de recuperación del operador se validará con el reloj real. Una fuente de navegador de OBS con perfil separado podría no compartir el canal. La referencia inicial es capturar una ventana ya abierta en el navegador.
 
-### B. Manejo de Cuotas y Errores
-El almacenamiento en `localStorage` típicamente tiene un límite de 5 MB por origen. Al guardar configuraciones o imágenes en Base64 (como logos), siempre se debe encapsular la escritura en un bloque `try / catch`:
-
-```javascript
-function saveToStorage(key, value) {
-    try {
-        localStorage.setItem(key, value);
-    } catch (e) {
-        if (e.name === 'QuotaExceededError' || e.code === 22) {
-            console.warn('[Storage] Límite de cuota alcanzado en localStorage:', e);
-            alert('No se pudo guardar la configuración: el almacenamiento local está lleno.');
-        } else {
-            console.error('[Storage] Error al persistir datos:', e);
-        }
-    }
-}
-```
-
-### C. Política Segura de Restablecimiento (Reset)
-**Queda terminantemente prohibido utilizar `localStorage.clear()`** en cualquier módulo nuevo. Ejecutar `localStorage.clear()` borraría los datos y configuraciones de todas las demás herramientas del monorepo en GitHub Pages.
-
-**Patrón Estándar de Reset por Módulo:**
-```javascript
-function resetModuleSettings(modulePrefix) {
-    // modulePrefix ej: 'sbg_roulette_'
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith(modulePrefix)) {
-            keysToRemove.push(key);
-        }
-    }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
-    window.location.reload();
-}
-```
-
----
-
-## 4. Gestión de Memoria y Recursos Locales
-
-En aplicaciones de larga duración (como un evento de 8 horas con pantallas encendidas), la acumulación de memoria causa lentitud y cierres inesperados del navegador. Se deben cumplir estas reglas:
-
-### A. Ciclo de Vida de Archivos Multimedia (Audio e Imágenes)
-- Para archivos de audio cargados localmente por el operador, se debe usar `URL.createObjectURL(file)`.
-- **Regla de oro de revocación:** Siempre revoca la URL del objeto anterior antes de crear uno nuevo o cuando se desmonte el audio:
-
-```javascript
-let audioUrl = null;
-let audio = null;
-
-function cleanupAudio() {
-    if (audio) {
-        audio.pause();
-        audio = null;
-    }
-    if (audioUrl) {
-        URL.revokeObjectURL(audioUrl); // Libera la referencia en el motor de memoria del navegador
-        audioUrl = null;
-    }
-}
-
-function loadAudioFile(file) {
-    cleanupAudio(); // Limpieza preventiva indispensable
-    audioUrl = URL.createObjectURL(file);
-    audio = new Audio(audioUrl);
-}
-```
-
-- Para imágenes de configuración persistente (como logos de patrocinadores), se utiliza `FileReader.readAsDataURL()` para obtener un string en Base64 que pueda almacenarse en `localStorage`. Se debe validar que la imagen no exceda los 500 KB para evitar desbordar la cuota.
-
-### B. Gestión de Temporizadores e Intervalos
-Todo identificador de temporizador (`setInterval`, `setTimeout`, `requestAnimationFrame`) debe almacenarse en una variable de ámbito accesible y limpiarse explícitamente:
-
-```javascript
-let animationFrameId = null;
-let timerIntervalId = null;
-
-function stopProcesses() {
-    if (timerIntervalId) {
-        clearInterval(timerIntervalId);
-        timerIntervalId = null;
-    }
-    if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId);
-        animationFrameId = null;
-    }
-}
-```
-
----
-
-## 5. Motores de Tiempo Anti-Deriva (*Drift-Free Engine Pattern*)
-
-### El Problema del Desfase (*Timer Drift*)
-En JavaScript, `setInterval(() => { remaining--; }, 1000)` **nunca** dura exactamente 1000ms. Factores como la recolección de basura, la carga de la CPU y la degradación de prioridad de pestañas en segundo plano provocan que un temporizador de 10 minutos pierda entre 5 y 30 segundos reales.
-
-### La Solución Canónica (Base de Tiempo Real)
-Toda medición temporal en este repositorio debe calcularse contra la marca de tiempo absoluta del sistema (`Date.now()`):
-
-```javascript
-let targetEndTime = 0;
-let remainingSeconds = 300;
-let timerInterval = null;
-
-function startTimer() {
-    // Calculamos el momento exacto en el futuro en que el temporizador debe llegar a cero
-    targetEndTime = Date.now() + (remainingSeconds * 1000);
-
-    timerInterval = setInterval(() => {
-        const msRemaining = targetEndTime - Date.now();
-        // Calculamos los segundos restantes redondeando hacia arriba
-        const secs = Math.max(Math.ceil(msRemaining / 1000), 0);
-
-        if (secs !== remainingSeconds) {
-            remainingSeconds = secs;
-            updateDisplay(remainingSeconds);
-        }
-
-        if (remainingSeconds <= 0) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            handleTimeUp();
-        }
-    }, 50); // Muestreo rápido a 50ms para respuesta inmediata y precisa
-}
-
-function pauseTimer() {
-    if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-    }
-    // Guardamos con precisión los segundos que restaban al momento exacto de la pausa
-    const msRemaining = targetEndTime - Date.now();
-    remainingSeconds = Math.max(Math.ceil(msRemaining / 1000), 0);
-}
-```
-
----
-
-## 6. Integración de Canvas para Gráficos y Físicas
-
-Cuando un módulo requiera partículas, explosiones o animaciones complejas (como `#fx-canvas` en `countdown/`):
-- El elemento `<canvas>` se ubica con posición absoluta en `z-index: 0` y `pointer-events: none` para no obstaculizar los eventos de clic de la UI.
-- La interfaz de usuario vive en un contenedor con `position: relative` y `z-index: 1`.
-- Debe reaccionar al evento `window.addEventListener('resize', ...)` redimensionando las dimensiones internas del canvas (`canvas.width = window.innerWidth; canvas.height = window.innerHeight;`).
+El reloj futuro almacenará el vencimiento y la pausa en milisegundos. La presentación redondeará al mostrar los segundos. Los archivos elegidos por el usuario seguirán en el dispositivo y las Object URLs se revocarán al reemplazarlos o liberarlos.
