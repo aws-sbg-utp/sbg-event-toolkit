@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { assetUrl } from "../../app/assets";
 import { Availability } from "../../components/Availability";
+import { reviewPath } from "./demo";
 
 export function CountdownInfo() {
   return (
@@ -39,9 +40,12 @@ export function CountdownInfo() {
           <li>Mostrar el reloj en una ventana independiente para transmitir o proyectar.</li>
         </ul>
         <p className="mt-6 rounded-button border border-line bg-panel p-4 text-sm leading-relaxed text-muted">
-          Esta ficha describe la herramienta prevista. El temporizador llegará en la siguiente fase
-          de desarrollo.
+          La revisión visual ya está disponible con datos de muestra. El temporizador se integrará
+          en la fase funcional.
         </p>
+        <Link to={reviewPath} className="action-link mt-5">
+          Abrir revisión visual <span aria-hidden="true">→</span>
+        </Link>
       </section>
     </article>
   );
