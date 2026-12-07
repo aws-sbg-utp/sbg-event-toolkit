@@ -114,7 +114,11 @@ export async function validateMedium(file: File, kind: Medium["kind"]): Promise<
 export function useObjectUrl(blob: Blob | undefined) {
   const [source, setSource] = useState<{ blob: Blob; url: string }>();
   useEffect(() => {
-    if (!blob) return;
+    if (!blob) {
+      // oxlint-disable-next-line react/set-state-in-effect -- Drop the blob reference after its object URL is revoked.
+      setSource(undefined);
+      return;
+    }
     const url = URL.createObjectURL(blob);
     // oxlint-disable-next-line react/set-state-in-effect -- Publish the object URL created for this Blob lifetime.
     setSource({ blob, url });

@@ -19,19 +19,22 @@ npm run dev
 
 Abre la URL que indica Vite. La aplicación se sirve por HTTP.
 
-| Comando                | Uso                                                      |
-| ---------------------- | -------------------------------------------------------- |
-| `npm run lint`         | Corrección, React, hooks y accesibilidad JSX con Oxlint. |
-| `npm run format:check` | Comprobar formato de código y documentación con Oxfmt.   |
-| `npm run format`       | Aplicar el formato en los archivos incluidos.            |
-| `npm run typecheck`    | Comprobar tipos sin emitir JavaScript.                   |
-| `npm test`             | Ejecutar las pruebas unitarias de Countdown con Vitest.  |
-| `npm run build`        | Generar el sitio estático en `dist/`.                    |
-| `npm run preview`      | Revisar el último build por HTTP local.                  |
+| Comando                | Uso                                                           |
+| ---------------------- | ------------------------------------------------------------- |
+| `npm run lint`         | Corrección, React, hooks y accesibilidad JSX con Oxlint.      |
+| `npm run format:check` | Comprobar formato de código y documentación con Oxfmt.        |
+| `npm run format`       | Aplicar el formato en los archivos incluidos.                 |
+| `npm run typecheck`    | Comprobar tipos sin emitir JavaScript.                        |
+| `npm run test:e2e`     | Probar el build con Playwright en Chromium, Firefox y WebKit. |
+| `npm test`             | Ejecutar las pruebas unitarias de Countdown con Vitest.       |
+| `npm run build`        | Generar el sitio estático en `dist/`.                         |
+| `npm run preview`      | Revisar el último build por HTTP local.                       |
 
 Puedes servir `dist/` mediante cualquier servidor estático, también desde un subdirectorio. Para arrancar sin Internet, conserva una copia del build y sírvela localmente. Un primer acceso a un alojamiento remoto requiere conectividad.
 
 ## Guías del proyecto
+
+- [Manual de Stage Countdown](docs/countdown.md) para preparar un evento, recuperar una sesión y reproducir las pruebas de navegador.
 
 - [Arquitectura](docs/architecture.md) para rutas, datos locales y vistas de operador y audiencia.
 - [Sistema visual](docs/design-system.md) para identidad, accesibilidad y recursos.

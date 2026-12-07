@@ -16,6 +16,7 @@ export type Timer = {
 export type Command = "start" | "pause" | "reset" | "finish" | "tick" | "subtract" | "add";
 
 export const monotonicNow = () => performance.timeOrigin + performance.now();
+const showsHours = (remaining: number) => Math.ceil(remaining / 1000) >= 3600;
 
 export function ready(mode: Mode, duration: number): Timer {
   const remaining = mode === "countdown" ? duration : 0;
@@ -25,7 +26,7 @@ export function ready(mode: Mode, duration: number): Timer {
     remaining,
     elapsed: 0,
     anchor: 0,
-    hours: mode === "stopwatch" || remaining >= 3_600_000,
+    hours: mode === "stopwatch" || showsHours(remaining),
   };
 }
 
@@ -39,6 +40,7 @@ export function settle(timer: Timer, now: number): Timer {
     elapsed: timer.elapsed + elapsed,
     remaining: timer.mode === "countdown" ? timer.remaining - elapsed : 0,
     anchor: Math.max(now, timer.anchor),
+    hours: timer.hours || showsHours(timer.remaining),
   };
 }
 
@@ -66,7 +68,7 @@ export function command(timer: Timer, action: Command, now: number, duration: nu
       ...current,
       remaining,
       phase: remaining === 0 ? "finished" : current.phase,
-      hours: current.hours || remaining >= 3_600_000,
+      hours: current.hours || showsHours(current.remaining) || showsHours(remaining),
     };
   }
   return current.phase !== timer.phase ? current : timer;
@@ -83,7 +85,7 @@ export function readTimer(timer: Timer, now: number, threshold: number) {
   return {
     phase: current.phase,
     text: parts
-      .slice(current.hours ? 0 : 1)
+      .slice(current.hours || seconds >= 3600 ? 0 : 1)
       .map((part) => String(part).padStart(2, "0"))
       .join(":"),
     progress: total && countdown ? (100 * current.remaining) / total : 0,

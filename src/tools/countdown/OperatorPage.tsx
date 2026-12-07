@@ -15,7 +15,7 @@ import {
   type Preset,
   type SceneSettings,
 } from "./model";
-import { recoveryLifetime, type Checkpoint, type CustomPreset, type Snapshot } from "./snapshot";
+import { checkpointExpired, type Checkpoint, type CustomPreset, type Snapshot } from "./snapshot";
 import { StageScene } from "./StageScene";
 import {
   collectUnreferencedMedia,
@@ -71,8 +71,11 @@ export function OperatorPage() {
       .then(({ latest, presets: saved, invalid }) => {
         if (!active) return;
         clearTimeout(timeout);
-        const age = latest ? Date.now() - latest.wall : Number.POSITIVE_INFINITY;
-        if (latest && latest.timer.phase !== "ready" && age <= recoveryLifetime) {
+        if (
+          latest &&
+          latest.timer.phase !== "ready" &&
+          !checkpointExpired(latest, Date.now(), monotonicNow())
+        ) {
           setOffer({ checkpoint: latest, presets: saved });
         } else {
           setBoot({

@@ -22,6 +22,7 @@ export function useWorkspace(start: Snapshot) {
   const [saveState, setSaveState] = useState<"saving" | "saved" | "memory">("saving");
   const [unavailable, setMissing] = useState<string[]>([]);
   const savedRevision = useRef(0);
+  const savedAt = useRef(monotonicNow());
   const checkpointAttempt = useRef(0);
 
   const mounted = useRef(true);
@@ -33,6 +34,7 @@ export function useWorkspace(start: Snapshot) {
       await saveCheckpoint(entry, files.current);
       if (latest.revision >= savedRevision.current) {
         savedRevision.current = latest.revision;
+        savedAt.current = entry.mono;
         try {
           localStorage.setItem(`${storagePrefix}:last-session`, latest.id);
         } catch {
@@ -93,17 +95,19 @@ export function useWorkspace(start: Snapshot) {
   useEffect(() => {
     mounted.current = true;
     const interval = window.setInterval(() => {
-      if (current.current.timer.phase === "running") void checkpoint();
+      if (
+        current.current.timer.phase === "running" ||
+        monotonicNow() - savedAt.current >= 60 * 60 * 1000
+      )
+        void checkpoint();
     }, 30_000);
-    const saveWhenHidden = () => {
-      if (document.visibilityState === "hidden") void checkpoint();
-    };
-    document.addEventListener("visibilitychange", saveWhenHidden);
+    const saveOnVisibilityChange = () => void checkpoint();
+    document.addEventListener("visibilitychange", saveOnVisibilityChange);
     window.addEventListener("pagehide", checkpoint);
     return () => {
       mounted.current = false;
       clearInterval(interval);
-      document.removeEventListener("visibilitychange", saveWhenHidden);
+      document.removeEventListener("visibilitychange", saveOnVisibilityChange);
       window.removeEventListener("pagehide", checkpoint);
       if (savedRevision.current !== current.current.revision) void checkpoint();
     };

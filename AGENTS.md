@@ -18,7 +18,7 @@ Aplicación para preparar, operar y presentar contenido en eventos del AWS Stude
 
 ## Validación y trabajo en Git
 
-- Ejecuta `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm run build`. Revisa en navegador los flujos modificados, teclado, recursos y ejecución desde la base estática apropiada.
+- Ejecuta `npm run lint`, `npm run format:check`, `npm run typecheck` y `npm run build`. Para cambios en Countdown, ejecuta `npm test` y la cobertura pertinente de `npm run test:e2e`. Usa perfiles aislados y consulta el [manual de operación y pruebas](docs/countdown.md).
 - Inspecciona la rama, el índice y el árbol de trabajo antes de editar. Preserva el trabajo humano y consulta el [roadmap](docs/roadmap.md) antes de ampliar el alcance.
 - El responsable humano controla staging, commits, ramas, merges, resets, limpieza, reescrituras, pushes, releases, despliegues e infraestructura. No realices esas operaciones ni cambies de rama sin autorización.
 

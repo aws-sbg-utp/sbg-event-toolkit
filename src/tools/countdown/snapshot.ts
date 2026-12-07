@@ -1,4 +1,4 @@
-import { mediaId, record, validSettings, type SceneSettings } from "./model";
+import { durationMs, mediaId, record, validSettings, type SceneSettings } from "./model";
 import { countdownLimit, stopwatchLimit, type Timer } from "./timer";
 
 export const recoveryLifetime = 24 * 60 * 60 * 1000;
@@ -11,6 +11,10 @@ export type Snapshot = {
 };
 export type Checkpoint = Snapshot & { wall: number; mono: number };
 export type CustomPreset = { id: string; name: string; settings: SceneSettings };
+
+export function checkpointExpired(checkpoint: Checkpoint, wall: number, mono: number) {
+  return wall - checkpoint.wall > recoveryLifetime && mono - checkpoint.mono > recoveryLifetime;
+}
 
 function finite(value: unknown, limit = Number.MAX_SAFE_INTEGER): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= limit;
@@ -28,10 +32,13 @@ function validTimer(value: unknown): value is Timer {
     finite(value.remaining, countdownLimit) &&
     finite(value.elapsed, value.mode === "stopwatch" ? stopwatchLimit : Number.MAX_SAFE_INTEGER) &&
     typeof value.hours === "boolean" &&
-    (value.mode === "countdown" || value.remaining === 0) &&
-    (value.phase !== "running" ||
-      (value.anchor > 0 &&
-        (value.mode === "countdown" ? value.remaining > 0 : value.elapsed < stopwatchLimit)))
+    (value.mode === "countdown"
+      ? (value.phase === "finished" ? value.remaining === 0 : value.remaining > 0) &&
+        (value.remaining < 3_600_000 || value.hours)
+      : value.remaining === 0 &&
+        value.hours &&
+        (value.phase === "finished" || value.elapsed < stopwatchLimit)) &&
+    (value.phase !== "running" || value.anchor > 0)
   );
 }
 
@@ -44,7 +51,12 @@ export function validSnapshot(value: unknown): value is Snapshot {
     Number.isInteger(value.revision) &&
     validSettings(value.settings) &&
     validTimer(value.timer) &&
-    value.timer.mode === value.settings.clock
+    value.timer.mode === value.settings.clock &&
+    (value.timer.phase !== "ready" ||
+      (value.timer.anchor === 0 &&
+        value.timer.elapsed === 0 &&
+        (value.timer.mode === "stopwatch" ||
+          value.timer.remaining === durationMs(value.settings.duration))))
   );
 }
 

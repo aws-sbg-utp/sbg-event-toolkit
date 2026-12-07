@@ -4,7 +4,8 @@ import { validSnapshot, type Snapshot } from "./snapshot";
 import { loadMedium } from "./storage";
 
 const interval = 5000;
-const expiry = 90_000;
+const visibleExpiry = 20_000;
+const hiddenExpiry = 90_000;
 
 function connect(id: string) {
   return new BroadcastChannel(`${storagePrefix}:${id}`);
@@ -41,11 +42,12 @@ export function useOperatorChannel(snapshot: Snapshot, media: ReadonlyMap<string
       setAvailable(false);
       return;
     }
-    const lastSeen = new Map<string, number>();
+    const lastSeen = new Map<string, { at: number; hidden: boolean }>();
     setPeers(0);
     const countPeers = () => {
-      for (const [peer, time] of lastSeen) {
-        if (performance.now() - time > expiry) lastSeen.delete(peer);
+      for (const [peer, receipt] of lastSeen) {
+        const expiry = receipt.hidden ? hiddenExpiry : visibleExpiry;
+        if (performance.now() - receipt.at > expiry) lastSeen.delete(peer);
       }
       setPeers(lastSeen.size);
     };
@@ -58,7 +60,10 @@ export function useOperatorChannel(snapshot: Snapshot, media: ReadonlyMap<string
       const msg = event.data;
       if (!record(msg)) return;
       if (msg.type === "hello" && mediaId(msg.peer)) {
-        lastSeen.set(msg.peer, performance.now());
+        if (mediaId(msg.previousPeer) && msg.previousPeer !== msg.peer) {
+          lastSeen.delete(msg.previousPeer);
+        }
+        lastSeen.set(msg.peer, { at: performance.now(), hidden: msg.hidden === true });
         countPeers();
         wire.postMessage({ type: "operator" });
         if (msg.revision !== current.current.snapshot.revision) {
@@ -80,6 +85,7 @@ export function useOperatorChannel(snapshot: Snapshot, media: ReadonlyMap<string
     const pulse = window.setInterval(announce, interval);
     window.addEventListener("pagehide", goodbye);
     window.addEventListener("pageshow", announce);
+    document.addEventListener("visibilitychange", announce);
     return () => {
       goodbye();
       channel.current = null;
@@ -87,6 +93,7 @@ export function useOperatorChannel(snapshot: Snapshot, media: ReadonlyMap<string
       clearInterval(pulse);
       window.removeEventListener("pagehide", goodbye);
       window.removeEventListener("pageshow", announce);
+      document.removeEventListener("visibilitychange", announce);
     };
   }, [id]);
 
@@ -111,10 +118,27 @@ export function useProjection(id: string) {
     }
 
     const peer = createId();
+    let previousPeer: string | null = null;
+    try {
+      const key = `${storagePrefix}:projector:${id}`;
+      const navigation = performance.getEntriesByType("navigation")[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+      if (navigation?.type === "reload") previousPeer = sessionStorage.getItem(key);
+      sessionStorage.setItem(key, peer);
+    } catch {
+      // Presence still expires if the browser blocks per-tab storage.
+    }
     let lastMessage = performance.now();
     const hello = () => {
-      if (latest.current && performance.now() - lastMessage > expiry) setStatus("lost");
-      wire.postMessage({ type: "hello", peer, revision: latest.current?.revision });
+      if (latest.current && performance.now() - lastMessage > hiddenExpiry) setStatus("lost");
+      wire.postMessage({
+        type: "hello",
+        peer,
+        previousPeer,
+        hidden: document.hidden,
+        revision: latest.current?.revision,
+      });
     };
     const leave = () => wire.postMessage({ type: "leave", peer });
     wire.onmessage = (event: MessageEvent<unknown>) => {
@@ -174,9 +198,12 @@ export function useProjection(id: string) {
   const second = snapshot?.settings.logos[1].id;
   useEffect(() => {
     let active = true;
+    const unresolved = [...new Set([first, second])].filter((key): key is string =>
+      Boolean(key && !blobs.has(key)),
+    );
+    if (!unresolved.length) return;
     const pending = new Set<string>();
-    for (const key of new Set([first, second])) {
-      if (!key || blobs.has(key)) continue;
+    for (const key of unresolved) {
       void loadMedium(key)
         .catch(() => undefined)
         .then((medium) => {

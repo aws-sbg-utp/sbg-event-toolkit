@@ -1,11 +1,12 @@
 import { references, type SceneSettings } from "./model";
 import {
-  recoveryLifetime,
+  checkpointExpired,
   validCheckpoint,
   validPreset,
   type Checkpoint,
   type CustomPreset,
 } from "./snapshot";
+import { monotonicNow } from "./timer";
 
 export type Medium = { id: string; kind: "logo" | "audio"; name: string; blob: Blob };
 const stores = { sessions: "countdownState", presets: "countdownPresets", media: "countdownMedia" };
@@ -16,6 +17,7 @@ let connection: Promise<IDBDatabase> | undefined;
 function openDatabase() {
   connection ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open("sbg-event-toolkit", 1);
+    let blocked = false;
     request.onupgradeneeded = () => {
       for (const name of Object.values(stores)) {
         if (!request.result.objectStoreNames.contains(name))
@@ -23,9 +25,17 @@ function openDatabase() {
       }
     };
     request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error("Almacenamiento ocupado"));
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("Almacenamiento ocupado"));
+    };
     request.onsuccess = () => {
       const db = request.result;
+      // A blocked request can complete after a different caller has retried.
+      if (blocked) {
+        db.close();
+        return;
+      }
       db.onversionchange = () => {
         db.close();
         connection = undefined;
@@ -154,6 +164,7 @@ export function deletePreset(id: string) {
 }
 
 export function collectUnreferencedMedia(now: number) {
+  const mono = monotonicNow();
   return transact(Object.values(stores), "readwrite", async (tx) => {
     const workspaces = tx.objectStore(stores.sessions);
     const media = tx.objectStore(stores.media);
@@ -163,7 +174,8 @@ export function collectUnreferencedMedia(now: number) {
       result(media.getAllKeys()),
     ]);
     const all = saved.filter(validCheckpoint).sort((a, b) => b.wall - a.wall);
-    const keep = all.filter((item, index) => index === 0 || now - item.wall <= recoveryLifetime);
+    // Only expire a checkpoint when both clocks agree it is older than the retention period.
+    const keep = all.filter((item, index) => index === 0 || !checkpointExpired(item, now, mono));
     const referenced = new Set(
       [...keep, ...presets.filter(validPreset)].flatMap((entry) => references(entry.settings)),
     );

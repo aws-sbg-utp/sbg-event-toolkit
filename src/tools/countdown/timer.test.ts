@@ -110,3 +110,107 @@ describe("datos de configuración e instantáneas", () => {
     ).toBe(false);
   });
 });
+
+describe("representación del progreso", () => {
+  it.each([3000, 90_000, countdownLimit])(
+    "va de 100 a 0 para una duración de %i ms",
+    (duration) => {
+      const initial = ready("countdown", duration);
+      expect(readTimer(initial, 1000, 30).progress).toBe(100);
+      const running = command(initial, "start", 1000, duration);
+      expect(readTimer(running, 1000 + duration / 2, 30).progress).toBeCloseTo(50);
+      const finished = command(running, "tick", 1001 + duration, duration);
+      expect(readTimer(finished, 1001 + duration, 30).progress).toBe(0);
+      expect(
+        readTimer(command(finished, "reset", 1001 + duration, duration), 1001 + duration, 30)
+          .progress,
+      ).toBe(100);
+    },
+  );
+
+  it("recalcula el total efectivo al ajustar y congela la barra al pausar", () => {
+    const started = command(ready("countdown", 120_000), "start", 1000, 120_000);
+    const paused = command(started, "pause", 61_000, 120_000);
+    const adjusted = command(paused, "add", 700_000, 120_000);
+    expect(readTimer(adjusted, 7_000_000, 30).progress).toBeCloseTo(200 / 3);
+    expect(readTimer(command(adjusted, "subtract", 700_001, 120_000), 7_000_000, 30).progress).toBe(
+      50,
+    );
+    expect(readTimer(ready("stopwatch", 120_000), 1, 30).progress).toBe(0);
+  });
+
+  it("mantiene ocho caracteres al cruzar la hora y tras ampliar la cuenta", () => {
+    const duration = 3_600_000;
+    const started = command(ready("countdown", duration), "start", 100, duration);
+    expect(readTimer(started, 100, 0).text).toBe("01:00:00");
+    expect(readTimer(started, 1100, 0).text).toBe("00:59:59");
+    const short = command(ready("countdown", duration - 1000), "start", 100, duration - 1000);
+    const extended = command(short, "add", 100, duration - 1000);
+    expect(readTimer(extended, 100, 0).text).toBe("01:00:59");
+    expect(readTimer(command(extended, "subtract", 100, duration - 1000), 100, 0).text).toBe(
+      "00:59:59",
+    );
+  });
+
+  it("resume tras una suspensión simulada sin acumular ticks y detecta un reloj de pared divergente", () => {
+    const started = command(ready("countdown", 120_000), "start", 1000, 120_000);
+    const saved = { wall: 1_000_000, mono: 2000 };
+    const resumed = recoverTimer(started, saved, { wall: 1_060_000, mono: 62_000 });
+    expect(resumed.uncertain).toBe(false);
+    expect(readTimer(resumed.timer, 62_000, 30).text).toBe("00:59");
+    expect(readTimer(resumed.timer, 62_000, 30).progress).toBeCloseTo((100 * 59) / 120);
+    const shifted = recoverTimer(started, saved, { wall: 4_600_000, mono: 62_000 });
+    expect(shifted.uncertain).toBe(true);
+    expect(readTimer(shifted.timer, 62_000, 30)).toMatchObject({ phase: "paused", text: "01:59" });
+    expect(command(started, "tick", 200_000, 120_000).phase).toBe("finished");
+  });
+
+  it("el aviso se activa sólo durante la cuenta y se despeja al ampliar el tiempo", () => {
+    const started = command(ready("countdown", 31_000), "start", 1000, 31_000);
+    expect(readTimer(started, 1999, 30).warning).toBe(false);
+    expect(readTimer(started, 2000, 30).warning).toBe(true);
+    expect(readTimer(started, 2000, 0).warning).toBe(false);
+    expect(readTimer(command(started, "add", 2000, 31_000), 2000, 30).warning).toBe(false);
+  });
+});
+
+describe("coherencia de instantáneas guardadas o recibidas", () => {
+  const settings = initial;
+  const valid = {
+    version: 1,
+    id: "abcdef1234567890",
+    revision: 1,
+    settings,
+    timer: ready("countdown", 300000),
+  };
+
+  it("rechaza un reloj listo con un valor distinto de la duración y un final con tiempo restante", () => {
+    expect(validSnapshot(valid)).toBe(true);
+    expect(validSnapshot({ ...valid, timer: { ...valid.timer, remaining: 0 } })).toBe(false);
+    expect(validSnapshot({ ...valid, timer: { ...valid.timer, phase: "finished" } })).toBe(false);
+  });
+
+  it("rechaza horas ocultas en un cronómetro y usa una lectura terminada válida", () => {
+    expect(
+      validSnapshot({
+        ...valid,
+        settings: { ...settings, clock: "stopwatch" },
+        timer: { ...ready("stopwatch", 300000), hours: false },
+      }),
+    ).toBe(false);
+    expect(
+      validSnapshot({
+        ...valid,
+        timer: { ...valid.timer, phase: "finished", remaining: 0, elapsed: 300000 },
+      }),
+    ).toBe(true);
+  });
+});
+
+it("muestra una hora cuando un ajuste deja 59:59.5 y mantiene el formato al bajar de ahí", () => {
+  const duration = 59 * 60 * 1000;
+  const started = command(ready("countdown", duration), "start", 1000, duration);
+  const adjusted = command(started, "add", 1500, duration);
+  expect(readTimer(adjusted, 1500, 0).text).toBe("01:00:00");
+  expect(readTimer(adjusted, 2100, 0).text).toBe("00:59:59");
+});
