@@ -4,7 +4,9 @@ Herramientas del AWS Student Builder Group de la Universidad Tecnológica de Per
 
 ## Estado actual
 
-La aplicación ofrece un catálogo y una ficha informativa para Stage Countdown. El reloj operativo será el siguiente desarrollo. Swag Roulette y Stage Display figuran como herramientas planificadas.
+Stage Countdown ofrece cuenta regresiva, cronómetro, ventana de presentación sincronizada, presets y medios locales. Swag Roulette y Stage Display figuran como herramientas planificadas.
+
+Abre Stage Countdown desde el catálogo, elige un preset o ajusta la configuración y pulsa **Abrir presentación**. Captura esa ventana desde tu herramienta de videollamadas o de producción. **F** alterna la pantalla completa en la presentación. El audio local se reproduce en la ventana del operador. Comprueba el audio compartido con el equipo y la plataforma que utilizarás en el evento.
 
 ## Desarrollo
 
@@ -23,6 +25,7 @@ Abre la URL que indica Vite. La aplicación se sirve por HTTP.
 | `npm run format:check` | Comprobar formato de código y documentación con Oxfmt.   |
 | `npm run format`       | Aplicar el formato en los archivos incluidos.            |
 | `npm run typecheck`    | Comprobar tipos sin emitir JavaScript.                   |
+| `npm test`             | Ejecutar las pruebas unitarias de Countdown con Vitest.  |
 | `npm run build`        | Generar el sitio estático en `dist/`.                    |
 | `npm run preview`      | Revisar el último build por HTTP local.                  |
 

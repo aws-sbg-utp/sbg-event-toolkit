@@ -21,12 +21,12 @@ export function Home() {
         </h2>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tools.map((tool) => {
-            const isUpcoming = tool.availability === "upcoming";
+            const isAvailable = tool.availability === "available";
 
             return (
               <li key={tool.id} className="flex">
                 <article
-                  className={`flex w-full flex-col rounded-panel border bg-panel p-5 sm:p-6 ${isUpcoming ? "border-brand/55" : "border-line"}`}
+                  className={`flex w-full flex-col rounded-panel border bg-panel p-5 sm:p-6 ${isAvailable ? "border-brand/55" : "border-line"}`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <img
@@ -42,14 +42,14 @@ export function Home() {
                     {tool.name}
                   </h3>
                   <p className="mt-2.5 max-w-xs leading-relaxed text-muted">{tool.description}</p>
-                  {isUpcoming && (
+                  {isAvailable && (
                     <div className="mt-auto pt-6">
                       <Link
                         className="action-link"
-                        to={tool.infoPath}
-                        aria-label={`Ver ficha de ${tool.name}`}
+                        to={tool.path}
+                        aria-label={`Abrir ${tool.name}`}
                       >
-                        Ver ficha <span aria-hidden="true">→</span>
+                        Abrir herramienta <span aria-hidden="true">→</span>
                       </Link>
                     </div>
                   )}

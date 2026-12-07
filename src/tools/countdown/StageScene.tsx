@@ -1,11 +1,25 @@
 import { assetUrl } from "../../app/assets";
-import { sampleReading, samples, type Sample, type SceneSettings } from "./demo";
+import { useObjectUrl } from "./media";
+import type { SceneSettings } from "./model";
+import type { Reading } from "./timer";
 
-export function StageScene({ settings, sample }: { settings: SceneSettings; sample: Sample }) {
+export function StageScene({
+  settings,
+  reading,
+  logos,
+  disconnected = false,
+}: {
+  settings: SceneSettings;
+  reading: Reading;
+  logos: Record<string, Blob | undefined>;
+  disconnected?: boolean;
+}) {
   const essential = settings.layout === "essential";
-  const warning = sample === "warning" && settings.clock === "countdown";
-  const finished = sample === "finished";
-  const reading = sampleReading(settings, sample);
+  const { warning, phase, text } = reading;
+  const finished = phase === "finished";
+  const first = useObjectUrl(settings.logos[0].id ? logos[settings.logos[0].id] : undefined);
+  const second = useObjectUrl(settings.logos[1].id ? logos[settings.logos[1].id] : undefined);
+  const marks = [first, second];
   const title = settings.title.trim();
   const message = (finished ? settings.end : settings.message).trim();
   const ticker = !essential && settings.showTicker && settings.ticker.trim();
@@ -22,7 +36,7 @@ export function StageScene({ settings, sample }: { settings: SceneSettings; samp
       data-finished={finished}
       data-dense={
         (title.length > 30 && (message.length > 65 || Boolean(ticker))) ||
-        (title.length > 55 && (warning || finished || sample === "paused"))
+        (title.length > 55 && (warning || finished || phase === "paused"))
       }
     >
       <div className="scene-content">
@@ -66,27 +80,30 @@ export function StageScene({ settings, sample }: { settings: SceneSettings; samp
               }
               role="timer"
               className="scene-clock"
-              data-hours={reading.length > 5}
+              data-hours={text.length > 5}
             >
-              {reading}
+              {text}
             </span>
             {progress && (
               <div className="scene-progress" aria-hidden="true">
-                <span style={{ width: `${samples[sample].progress}%` }} />
+                <span style={{ width: `${reading.progress}%` }} />
               </div>
             )}
-            {(warning || finished || sample === "paused" || message) && (
+            {(warning || finished || phase === "paused" || message) && (
               <div className="scene-caption">
                 {warning && <span className="scene-state">Tiempo por terminar</span>}
                 {finished && <span className="scene-state">Finalizado</span>}
-                {sample === "paused" && <span className="scene-state">En pausa</span>}
+                {phase === "paused" && <span className="scene-state">En pausa</span>}
                 {message && <p>{message}</p>}
               </div>
             )}
           </div>
         </div>
 
-        <div className="scene-bottom">
+        <div
+          className="scene-bottom"
+          data-empty={!ticker && !footer && !disconnected && (essential || !marks.some(Boolean))}
+        >
           <div className="scene-footer-text">
             {ticker && (
               <p className="scene-ticker">
@@ -95,15 +112,24 @@ export function StageScene({ settings, sample }: { settings: SceneSettings; samp
               </p>
             )}
             {footer && <p>{footer}</p>}
-            <span className="scene-demo-label">Muestra visual</span>
+            {disconnected && (
+              <span className="scene-connection-label">Presentación sin actualización</span>
+            )}
           </div>
-          {!essential && settings.extraMarks && (
-            <div className="scene-marks" aria-label="Logos de demostración">
-              <img src={assetUrl("branding/aws/aws-logo-rgb-rev.svg")} alt="AWS" />
-              <img
-                src={assetUrl("branding/sbg/sbg-hexagonal-logo-utp-768-v1.webp")}
-                alt="Emblema SBG UTP"
-              />
+          {!essential && marks.some(Boolean) && (
+            <div className="scene-marks" aria-label="Logos adicionales">
+              {marks.map(
+                (url, index) =>
+                  url && (
+                    <div
+                      key={index}
+                      className="scene-mark"
+                      data-backing={settings.logos[index].backing}
+                    >
+                      <img src={url} alt={`Logo adicional ${index + 1}`} />
+                    </div>
+                  ),
+              )}
             </div>
           )}
         </div>

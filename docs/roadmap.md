@@ -2,17 +2,17 @@
 
 ## Fase 1 · Cimientos
 
-Aplicación estática con catálogo, ficha informativa de Countdown y convenciones de operación, presentación y datos locales. Las herramientas de evento aún están en desarrollo.
+Aplicación estática con catálogo y convenciones de operación, presentación y datos locales. Stage Countdown dispone de una implementación funcional y pasa a validación de evento.
 
 ## Herramientas prioritarias de V1
 
-| Herramienta     | Estado actual                                       | Alcance por definir                                                                                                                                                                                     |
-| --------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stage Countdown | Ficha informativa disponible. Siguiente desarrollo. | Cuenta regresiva y cronómetro, controles de tiempo, mensajes, logos, audio local, presets y vista independiente. Speaker Timer es un caso de uso del reloj. Validar sincronización y recuperación aquí. |
-| Swag Roulette   | Planificada.                                        | Participantes locales, importación de listas, elección aleatoria independiente de la animación, exclusión opcional de ganadores y presentación.                                                         |
-| Stage Display   | Planificada.                                        | Pantallas de evento mediante plantillas. Los medios del evento se eligen localmente. Los códigos QR, si se incorporan, se generan en el cliente.                                                        |
+| Herramienta     | Estado actual                               | Alcance por definir                                                                                                                                                                                                                |
+| --------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stage Countdown | Disponible. Validación ampliada en Fase 2D. | Cuenta regresiva y cronómetro, controles de tiempo, mensajes, logos, audio local, presets y vista independiente. Speaker Timer es un caso de uso del reloj. En 2D se ensayarán transmisión, compatibilidad y sesiones prolongadas. |
+| Swag Roulette   | Planificada.                                | Participantes locales, importación de listas, elección aleatoria independiente de la animación, exclusión opcional de ganadores y presentación.                                                                                    |
+| Stage Display   | Planificada.                                | Pantallas de evento mediante plantillas. Los medios del evento se eligen localmente. Los códigos QR, si se incorporan, se generan en el cliente.                                                                                   |
 
-El restablecimiento selectivo de datos y los presets reutilizables se definirán con herramientas que ya produzcan datos. La primera implementación concreta de presets corresponde a Stage Countdown. El equipo decidirá el alojamiento al preparar la publicación.
+El restablecimiento selectivo de datos y los presets reutilizables se definirán con herramientas que ya produzcan datos. Stage Countdown incluye presets incorporados y personalizados. El equipo decidirá el alojamiento al preparar la publicación.
 
 ## Fuera de V1
 

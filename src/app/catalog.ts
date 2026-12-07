@@ -3,10 +3,7 @@ type Tool = {
   name: string;
   icon: string;
   description: string;
-} & (
-  | { availability: "upcoming"; infoPath: string }
-  | { availability: "planned"; infoPath?: never }
-);
+} & ({ availability: "available"; path: string } | { availability: "planned"; infoPath?: never });
 
 export const countdownPath = "/tools/countdown";
 
@@ -15,9 +12,10 @@ export const tools: readonly Tool[] = [
     id: "countdown",
     name: "Stage Countdown",
     icon: "icons/pixel/clock/clock-purple.svg",
-    description: "Temporizadores para inicios de evento, descansos y transiciones.",
-    availability: "upcoming",
-    infoPath: countdownPath,
+    description:
+      "Cuenta regresiva y cronómetro con presentación independiente, presets y medios locales.",
+    availability: "available",
+    path: countdownPath,
   },
   {
     id: "roulette",
